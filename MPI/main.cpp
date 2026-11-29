@@ -111,6 +111,15 @@ int main(int argc, char* argv[]) {
     //initialize the workload
     WorkloadData data;
     setup_workload(config, data);
+    WorkloadResult result = {};
+    
+    //output info: workers used
+    if (config.schedule == STATIC || config.schedule == CYCLIC) {
+        result.workers_used = size;
+    }
+    else if (config.schedule == DYNAMIC) {
+        result.workers_used = size - 1;
+    }
     
     if (config.schedule != DYNAMIC) {
         //calculate loop
@@ -137,7 +146,8 @@ int main(int argc, char* argv[]) {
             
             //print out total from rank 0 only
             if (rank == 0) {
-                cout << "Global Checksum: " << globalChecksum << endl;
+                //output: info for global checksum
+                result.checksum = globalChecksum;
             }
             
         } //calculate dot product
@@ -161,7 +171,8 @@ int main(int argc, char* argv[]) {
             MPI_Reduce(&localSum, &globalSum, 1,
                        MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
             if (rank == 0) {
-                cout << "Global Sum: " << globalSum << endl;
+                //output: info for global sum
+                result.value = globalSum;
             }
             
             
@@ -185,7 +196,9 @@ int main(int argc, char* argv[]) {
                        MPI_UNSIGNED_LONG_LONG, MPI_SUM, 0, MPI_COMM_WORLD);
             if (rank == 0) {
                 double piEstimate = 4.0 * globalInside/config.size;
-                cout << "Pi Estimate: " << piEstimate << endl;
+                //output: info for pi and global inside
+                result.value = piEstimate;
+                result.checksum = globalInside;
             }
         }
     } //dynamic scheduling
@@ -279,7 +292,8 @@ int main(int argc, char* argv[]) {
             MPI_Reduce(&localChecksum, &globalChecksum, 1,
                        MPI_UNSIGNED_LONG_LONG, MPI_SUM, 0, MPI_COMM_WORLD);
             if (rank == 0) {
-                cout << "Global CheckSum: " << globalChecksum << endl;
+                //output: info for global checksum
+                result.checksum = globalChecksum;
             }
         }
         else if (config.workload == DOT) {
@@ -287,7 +301,8 @@ int main(int argc, char* argv[]) {
             MPI_Reduce(&localSum, &globalSum, 1,
                        MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
             if (rank == 0) {
-                cout << "Global Sum: " << globalSum << endl;
+                //output: info for global sum
+                result.value = globalSum;
             }
         }
         else if (config.workload == PI) {
@@ -296,7 +311,9 @@ int main(int argc, char* argv[]) {
                        MPI_UNSIGNED_LONG_LONG, MPI_SUM, 0, MPI_COMM_WORLD);
             if (rank == 0) {
                 double piEstimate = 4.0 * globalInside/config.size;
-                cout << "Pi Estimate: " << piEstimate << endl;
+                //output: info for pi and global inside
+                result.value = piEstimate;
+                result.checksum = globalInside;
             }
         }
     }
@@ -306,8 +323,8 @@ int main(int argc, char* argv[]) {
                MPI_SUM, 0, MPI_COMM_WORLD);
     
     if (rank == 0) {
-        cout << "Global Processed: " << globalProcessed << endl;
-        cout << "Expected Processed: " << config.size << endl;
+        //outut: info for global processed
+        result.processed = globalProcessed;
         if (globalProcessed != config.size) {
             cerr << "Error: Processed count mismatch." << endl;
         }
