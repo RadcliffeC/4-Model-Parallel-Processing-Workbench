@@ -393,10 +393,28 @@ OpenMP
     reduction(+: ...): each thread has a private copy. OpenMP
                        adds the copies at the end of the region
   implicit barrier at the end of the region, then main continues.
+
+MPI
+  MPI_Init_thread: initializes processes and assigns ranks
+  MPI_Bcast: rank 0 distribute config to all ranks
+
+  STATIC/CYCLIC:  r0: compute assigned ranges locally
+                  r1: compute assigned ranges locally
+                  r2: compute assigned ranges locally
+  DYNAMIC: 
+    R0 (manager)         R1/R2 (workers)
+            <--- REQUEST --- request next chunk
+    assign chunk -- WORK --> compute chunk locally
+            <--- REQUEST --- request next chunk
+    no work left -- STOP --> exit worker loop
+    [only rank 0 can update nextStart, this prevents duplicate assignments]
+
+  MPI_reduce: combines local rank results and counts using MPI_SUM and stores
+    the totals on rank 0
+  MPI_Finalize: shuts down MPI environment
  
 Techniques used: atomic operation, per-thread results with a final reduction,
 MPI messages + collective reduction.
-
 
 --- Pseudocode For Each Workload ---
 11/08/2026:
