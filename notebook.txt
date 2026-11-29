@@ -318,7 +318,7 @@ Main Notebook
   all other ranks
 - MPI STATIC: scheduling type that distributes contiguous blocks as evenly as
   possible
-- MPI CYCLIC: scheduling type that distribute fixed size chunks in round robin way
+- MPI CYCLIC: scheduling type that distributes fixed size chunks in round robin way
 - MPI DYNAMIC: scheduling uses rank 0 as a manager, leaving rest of processes to
   perform all the computations. Tags (request, work, stop) coordinate work amongst 
   workers and manager
@@ -341,6 +341,18 @@ Edge cases:
   More threads than items because std::thread uses min(T, n) workers.
   The last chunk can be shorter than CHUNK (min(start + c, n)).
 
+11/29/2026: How [0, n) is split for MPI 
+Example (same as above): n = 12, 3 threads, CHUNK = 2. 
+
+  index:            0  1  2  3  4  5  6  7  8  9 10 11
+  STATIC           R0 R0 R0 R0 R1 R1 R1 R1 R2 R2 R2 R2
+    base = n/p, remainder = n%p
+    Firs remainder ranks get one extra element
+  CYCLIC           R0 R0 R1 R1 R2 R2 R0 R0 R1 R1 R2 R2
+    Rank i starts at i*c, and jumps p*c each round
+  DYNAMIC          R1 R1 R2 R2 R1 R1 R2 R2 R1 R1 R2 R2
+    Rank 0 is the manager, does not compute
+    Ranks 1+2 request chunks from rank 0
 
 --- Shared-Data Diagrams ---
 11/29/2026: What lives where inside ONE process
