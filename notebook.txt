@@ -365,6 +365,15 @@ SHARED
 PER THREAD:
   tid, start, end, loop index i, the value being computed
 
+11/29/2026: 
+PER RANK: 
+  config: local copy received by MPI_Bcast
+  WorkloadData: arrays local to the rank
+  localChecksum, localSum, localInside, count: local results
+RANK 0: 
+  nextStart, activeWorkers: dynamic scheduling only
+  WorkloadResult: finals results accumulated through MPI_Reduce
+
 
 --- Synchronization Diagrams ---
 11/29/2026:
