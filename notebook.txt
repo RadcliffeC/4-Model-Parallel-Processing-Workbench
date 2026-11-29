@@ -313,6 +313,17 @@ Main Notebook
 - validate_result is ONE function for every model.
 - Partition coverage: processed == n can hide a duplicate plus an omission, so
   validate_visit_counts() requires every index visited exactly once.
+11/29/2026:
+- MPI: uses rank 0 to parse and validate input before broadcasting the config to 
+  all other ranks
+- MPI STATIC: scheduling type that distributes contiguous blocks as evenly as
+  possible
+- MPI CYCLIC: scheduling type that distribute fixed size chunks in round robin way
+- MPI DYNAMIC: scheduling uses rank 0 as a manager, leaving rest of processes to
+  perform all the computations. Tags (request, work, stop) coordinate work amongst 
+  workers and manager
+- MPI_REDUCE: combines local rank results and counts for all 3 workloads, rank 0 
+  stores the final results in WorkloadResult for validation and printing/reporting
 
 --- Thread-Partitioning Sketches ---
 11/29/2026: How [0, n) is split, std::thread (parallel_for) and OpenMP.
