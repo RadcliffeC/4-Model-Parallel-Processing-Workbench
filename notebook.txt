@@ -482,7 +482,9 @@ validate(run, ref): processed == n, then
    mapping. Both would give checksums that never match sequential.
 7. Logic: OpenMP ignored SCHEDULE; STATIC, CYCLIC and DYNAMIC all
    split the work the same way.
-
+11/29/2026:
+1. Compile: enum value MPI clashes with the MPI namespace in mpi.h 
+   for some OpenMPI versions.
 --- Fixes Attempted ---
 11/08/2026-11/09/2026:
 1. Each test file got its own executable; shared code goes in a
@@ -497,7 +499,9 @@ validate(run, ref): processed == n, then
 7. OpenMP now uses #pragma omp for schedule(runtime) after
    omp_set_schedule(...). Checked the split: STATIC 000000111111,
    CYCLIC 001100110011.
-
+11/29/2026:
+1. Renamed enum value MPI to MODE_MPI because of potential namespace
+   clashing with OpenMPI (input text is still "MODE MPI").
 --- Failed Test Cases ---
 
 --- Successful Test Cases ---
@@ -510,6 +514,11 @@ validate(run, ref): processed == n, then
 
 --- Individual Contribution Notes ---
 * Sofia Amador:
+11/07/2026:
+Added output formatter, workbench.h interface.
+Edited input parser and main control.
+11/29/2026:
+MPI main control, broadcast, timing, validation.
 
 * Zack Govin:
 11/08/2026:
