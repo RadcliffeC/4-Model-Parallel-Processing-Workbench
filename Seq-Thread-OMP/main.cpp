@@ -98,10 +98,10 @@ static bool mode_supported(const input& cfg, int size, string& err){
  */
 static WorkloadResult run_selected_model(const input& cfg, WorkloadData& data, int rank, int size){
     if(cfg.mode == STD_THREAD){
-        return run_std_thread(cfg, data);   //threads version   
+        return run_std_thread(cfg, data,nullptr);   //threads version
     }
     if(cfg.mode == OPENMP){
-        return run_openmp(cfg, data);       //openMP version
+        return run_openmp(cfg, data,nullptr);       //openMP version
     }
     if(cfg.mode == MODE_MPI){
         return run_mpi(cfg, data, rank, size);  //MPI version (result only valid on rank 0)

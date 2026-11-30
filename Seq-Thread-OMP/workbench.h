@@ -6,6 +6,8 @@
 #include "input.h"
 #include <atomic>
 
+#include "trace.h"
+
 using namespace std;
 
 //arrays workloads use
@@ -41,12 +43,12 @@ WorkloadResult run_sequential(const input& cfg, WorkloadData& data);
 //return true if run matches sequential ans
 bool validate_result(const input& cfg, const WorkloadResult& run, const WorkloadResult& reference);
 //run workload with threads using chosen schedule
-WorkloadResult run_std_thread(const input& cfg, WorkloadData& data);
+WorkloadResult run_std_thread(const input& cfg, WorkloadData& data,TraceLog* log);
 
 
 
 //run workload with openMP using chosen schedule
-WorkloadResult run_openmp(const input& cfg, WorkloadData& data);
+WorkloadResult run_openmp(const input& cfg, WorkloadData& data, TraceLog* log);
 //return current steady_clock time in milliseconds
 double timer_now_ms();
 //compute average, best, worst from list of repetition times
