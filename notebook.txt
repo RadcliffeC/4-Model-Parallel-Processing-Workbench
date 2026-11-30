@@ -531,7 +531,10 @@ Bugs Encountered, Fixes Attempted
 * Chandler Radcliffe:
 
 * Larry OConnor:
+11/08/2026:
 OpenMP workloads implementation, timer functions
+11/29/2026:
+Trace log added for std_thread and OpenMP
 
 * Lauren Sanchez:
 11/20/2026
