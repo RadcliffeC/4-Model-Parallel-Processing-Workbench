@@ -11,13 +11,13 @@ using namespace std;
 // LOOP
 const u64 LOOP_MODULUS = 1000003ULL;
 
-inline u64 loop_value(u64 i) {
+u64 loop_value(u64 i) {
     u64 r = i % LOOP_MODULUS;
-    return (r * r + 3ULL * r + 7ULL) & LOOP_MODULUS;
+    return (r * r + 3ULL * r + 7ULL) % LOOP_MODULUS;
 }
 
 // Checksum term for one element
-inline u64 loop_weight(u64 i, u64 value) {
+u64 loop_weight(u64 i, u64 value) {
     return value * (i + 1ULL);
 }
 
@@ -52,10 +52,10 @@ u64 pi_range(u64 seed, u64 lo, u64 hi) {
 }
 
 // DOT
-inline double dot_a(u64 i) {
+double dot_a(u64 i) {
     return static_cast<double>((i % 1000ULL) + 1ULL) / 1000.0;
 }
-inline double dot_b(u64 i) {
+double dot_b(u64 i) {
     return 1.0 / static_cast<double>((i % 100ULL) + 1ULL);
 }
 
@@ -63,7 +63,7 @@ inline double dot_b(u64 i) {
 const double DOT_REL_TOLERANCE = 1e-6;
 
 // PI
-inline u64 splitmix64_at(u64 seed, u64 k) {
+u64 splitmix64_at(u64 seed, u64 k) {
     u64 z = seed + (k + 1ULL) * 0x9E3779B97F4A7C15ULL; // wraps mod 2^64
     z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
     z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
@@ -71,18 +71,18 @@ inline u64 splitmix64_at(u64 seed, u64 k) {
 }
 
 // Top 53 bits -> uniform double in [0, 1)
-inline double unit_double(u64 seed, u64 k) {
+double unit_double(u64 seed, u64 k) {
     return static_cast<double>(splitmix64_at(seed, k) >> 11) * (1.0 / 9007199254740992.0);
 }
 
-inline bool pi_point_inside(u64 seed, u64 i) {
+bool pi_point_inside(u64 seed, u64 i) {
     double x = unit_double(seed, 2ULL * i);
     double y = unit_double(seed, 2ULL * i + 1ULL);
     return x * x + y * y <= 1.0;
 }
 
 // pi estimate from a total inside count
-inline double pi_estimate(u64 inside, u64 n) {
+double pi_estimate(u64 inside, u64 n) {
     return 4.0 * static_cast<double>(inside) / static_cast<double>(n);
 }
 
@@ -129,25 +129,24 @@ WorkloadResult run_sequential(const input& cfg, WorkloadData& data) {
 // Validation
 bool validate_result(const input& cfg, const WorkloadResult& run,
     const WorkloadResult& reference) {
-    bool returnFlag = false;
     u64 n = static_cast<u64>(cfg.size);
+    bool returnFlag = (run.processed == n && reference.processed == n);
     if (run.processed != n || reference.processed != n) {
         returnFlag = false;
     }
 
     if (cfg.workload == LOOP) {
-        returnFlag = (run.checksum == reference.checksum);
+        returnFlag = returnFlag && (run.checksum == reference.checksum);
     }
     if (cfg.workload == DOT) {
-        if (!isfinite(run.value) || !isfinite(reference.value)) {
-            returnFlag = false;
-        }
+        bool finite = isfinite(run.value) && isfinite(reference.value);
         double diff = fabs(run.value - reference.value);
         double scale = fmax(1.0, fabs(reference.value));
-        returnFlag = (diff <= DOT_REL_TOLERANCE * scale);
+        returnFlag = returnFlag && finite &&
+            (diff <= DOT_REL_TOLERANCE * scale);
     }
     if (cfg.workload == PI) {
-        returnFlag = (run.checksum == reference.checksum);
+        returnFlag = returnFlag && (run.checksum == reference.checksum);
     }
     return returnFlag;
 }
@@ -161,7 +160,8 @@ bool validate_loop_array(const WorkloadData& data, long long n, string& err) {
             ", expected " + to_string(n);
         returnFalseFlag = true;
     }
-    for (u64 i = 0; i < static_cast<u64>(n); i++) {
+    // Only walk the array if it has the right size
+    for (u64 i = 0; !returnFalseFlag && i < static_cast<u64>(n); i++) {
         u64 expected = loop_value(i);
         if (data.loop_out[i] != expected) {
             if (data.loop_out[i] == 0) {
