@@ -16,6 +16,9 @@ string format_checksum(const input& cfg, const WorkloadResult& res);
 void print_single_report(const input& cfg, const WorkloadResult& res, 
     const TimingStats& stats, bool valid);
 
+void print_trace_header(const input& cfg);
+void print_trace_footer(const input& cfg, const WorkloadResult& res, bool valid);
+
 void print_compare_header();
 void print_compare_row(const string& version, int active_workers, 
     const string& result, const string& checksum, const TimingStats& stats, 

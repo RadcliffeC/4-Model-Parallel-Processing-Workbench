@@ -17,7 +17,7 @@ bool parse_mode(const string& s, MODE& m) {
     if (s == "SEQUENTIAL") { m = SEQUENTIAL; return true; }
     if (s == "STD_THREAD") { m = STD_THREAD; return true; }
     if (s == "OPENMP") { m = OPENMP; return true; }
-    if (s == "MPI") { m = MPI; return true; }
+    if (s == "MPI") { m = MODE_MPI; return true; }
     if (s == "COMPARE") { m = COMPARE; return true; }
     if (s == "TRACE") { m = TRACE; return true; }
     return false;
@@ -52,7 +52,7 @@ string mode_to_string(MODE m) {
         case SEQUENTIAL: return "SEQUENTIAL";
         case STD_THREAD: return "STD_THREAD";
         case OPENMP: return "OPENMP";
-        case MPI: return "MPI";
+        case MODE_MPI: return "MPI";
         case COMPARE: return "COMPARE";
         case TRACE: return "TRACE";
     }
@@ -132,6 +132,11 @@ bool validate_config(const input& in, string& err) {
         err = "Invalid SIZE " + to_string(in.size) + ". Must be <= " + to_string(MAX_SIZE) + ".";
         return false;
     }
+    //TRACE only for small inputs
+    if(in.mode == TRACE && in.size > MAX_TRACE_SIZE){
+        err = "TRACE mode only allows SIZE <= " + to_string(MAX_TRACE_SIZE) + " (got " + to_string(in.size) + ").";
+        return false;
+    }
 
     // 5. Threads validation
     if (in.mode == STD_THREAD || in.mode == OPENMP || in.mode == COMPARE ||
@@ -155,7 +160,7 @@ bool validate_config(const input& in, string& err) {
     // 7. Processes validation
     // MPI dynamic scheduling requires at least two ranks; comparison mode also requires at least two ranks.
     // For non-MPI modes, this field is ignored.
-    bool is_mpi_active = (in.mode == MPI) || (in.mode == COMPARE) || (in.mode == TRACE && in.model == MODEL_MPI);
+    bool is_mpi_active = (in.mode == MODE_MPI) || (in.mode == COMPARE) || (in.mode == TRACE && in.model == MODEL_MPI);
     if (in.mode == COMPARE) {
         if (in.processes < 2) {
             err = "COMPARE mode requires at least 2 processes (got " + to_string(in.processes) + ").";
@@ -205,7 +210,7 @@ bool validate_config(const input& in, string& err) {
  * Validates that requested process count equals actual MPI communicator size
  */
 bool validate_mpi_comm_size(const input& in, int actual_comm_size, string& err) {
-    bool is_mpi_active = (in.mode == MPI) || (in.mode == COMPARE) || (in.mode == TRACE && in.model == MODEL_MPI);
+    bool is_mpi_active = (in.mode == MODE_MPI) || (in.mode == COMPARE) || (in.mode == TRACE && in.model == MODEL_MPI);
     if (is_mpi_active) {
         if (in.processes != actual_comm_size) {
             err = "Requested process count (" + to_string(in.processes) +

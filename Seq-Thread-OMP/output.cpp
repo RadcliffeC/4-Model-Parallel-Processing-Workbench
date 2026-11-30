@@ -44,7 +44,10 @@ void print_single_report(const input& cfg, const WorkloadResult& res,
     cout << "WORKLOAD: " << workload_to_string(cfg.workload) << endl;
     cout << "MODE: " << mode_to_string(cfg.mode) << endl;
     cout << "SIZE: " << cfg.size << endl;
-    cout << "WORKERS: " << res.workers_used << endl;
+    if(cfg.mode == MODE_MPI){
+        cout << "PROCESSES: " << cfg.processes << endl;  //ranks launched (DYNAMIC: rank 0 only manages)
+    }
+    cout << "WORKERS: " << res.workers_used << endl; //workers that did the work (DYNAMIC MPI: processes - 1)
     cout << "SCHEDULE: " << schedule << endl;
     cout << "RESULT: " << format_result(cfg, res) << endl;
     cout << "CHECKSUM: " << format_checksum(cfg, res) << endl;
@@ -53,6 +56,25 @@ void print_single_report(const input& cfg, const WorkloadResult& res,
     cout << "BEST_TIME_MS: " << stats.best_ms << endl;
     cout << "WORST_TIME_MS: " << stats.worst_ms << endl;
     cout << "REPETITIONS: " << cfg.repetitions << endl;
+    cout << "VALID: " << (valid ? "YES" : "NO") << endl;
+}
+
+//prints lines that come before TRACE: lines
+void print_trace_header(const input& cfg){
+    cout << "STATUS: OK" << endl;
+    cout << "WORKLOAD: " << workload_to_string(cfg.workload) << endl;
+    cout << "MODE: TRACE" << endl;
+    cout << "MODEL: " << model_to_string(cfg.model) << endl;
+    cout << "SIZE: " << cfg.size << endl;
+    cout << "SCHEDULE: " << schedule_to_string(cfg.schedule) << endl;
+    cout << "CHUNK: " << cfg.chunk << endl;
+}
+
+//prints lines that come after TRACE: lines (trace runs once, never timed)
+void print_trace_footer(const input& cfg, const WorkloadResult& res, bool valid){
+    cout << "WORKERS: " << res.workers_used << endl;
+    cout << "RESULT: " << format_result(cfg, res) << endl;
+    cout << "CHECKSUM: " << format_checksum(cfg, res) << endl;
     cout << "VALID: " << (valid ? "YES" : "NO") << endl;
 }
 
