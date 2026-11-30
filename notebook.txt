@@ -281,6 +281,7 @@ Main Notebook
 *************************************
 --- Meeting Notes ---
 -10/21/2026: Met and drafted Milestone 1
+-11/18/2026: Coordinated what needs to be done for Milestone 3 
 --- Design Decisions ---
 11/08/2026:
 - LOOP stores its output. setup_workload allocates data.loop_out inside
@@ -312,12 +313,108 @@ Main Notebook
 - validate_result is ONE function for every model.
 - Partition coverage: processed == n can hide a duplicate plus an omission, so
   validate_visit_counts() requires every index visited exactly once.
+11/29/2026:
+- MPI: uses rank 0 to parse and validate input before broadcasting the config to 
+  all other ranks
+- MPI STATIC: scheduling type that distributes contiguous blocks as evenly as
+  possible
+- MPI CYCLIC: scheduling type that distributes fixed size chunks in round robin way
+- MPI DYNAMIC: scheduling uses rank 0 as a manager, leaving rest of processes to
+  perform all the computations. Tags (request, work, stop) coordinate work amongst 
+  workers and manager
+- MPI_REDUCE: combines local rank results and counts for all 3 workloads, rank 0 
+  stores the final results in WorkloadResult for validation and printing/reporting
 
 --- Thread-Partitioning Sketches ---
+11/29/2026: How [0, n) is split, std::thread (parallel_for) and OpenMP.
+Example: n = 12, 3 threads, CHUNK = 2. Ranges are half-open [lo, hi).
+ 
+  index:            0  1  2  3  4  5  6  7  8  9 10 11
+  STATIC            T0 T0 T0 T0 T1 T1 T1 T1 T2 T2 T2 T2
+    thread i gets [i*n/T, (i+1)*n/T) ignore CHUNK and one block each
+  CYCLIC (c=2)      T0 T0 T1 T1 T2 T2 T0 T0 T1 T1 T2 T2
+    thread i starts at i*c, then jumps T*c each round
+  DYNAMIC (c=2)     whichever thread calls fetch_add first gets the next
+                    chunk, so the pattern changes from run to run
+ 
+Edge cases: 
+  More threads than items because std::thread uses min(T, n) workers.
+  The last chunk can be shorter than CHUNK (min(start + c, n)).
+
+11/29/2026: How [0, n) is split for MPI 
+Example (same as above): n = 12, 3 threads, CHUNK = 2. 
+
+  index:            0  1  2  3  4  5  6  7  8  9 10 11
+  STATIC           R0 R0 R0 R0 R1 R1 R1 R1 R2 R2 R2 R2
+    base = n/p, remainder = n%p
+    Firs remainder ranks get one extra element
+  CYCLIC           R0 R0 R1 R1 R2 R2 R0 R0 R1 R1 R2 R2
+    Rank i starts at i*c, and jumps p*c each round
+  DYNAMIC          R1 R1 R2 R2 R1 R1 R2 R2 R1 R1 R2 R2
+    Rank 0 is the manager, does not compute
+    Ranks 1+2 request chunks from rank 0
 
 --- Shared-Data Diagrams ---
+11/29/2026: What lives where inside ONE process
+SHARED
+  cfg (input struct): read-only during a run
+  data.a, data.b (DOT): read-only during a run
+  data.loop_out (LOOP): each thread writes only its own indices
+  checksums[T] / partial_sums[T]: one slot per thread
+  next_index (std::atomic): DYNAMIC only, updated by fetch_add
+PER THREAD:
+  tid, start, end, loop index i, the value being computed
+
+11/29/2026: 
+PER RANK: 
+  config: local copy received by MPI_Bcast
+  WorkloadData: arrays local to the rank
+  localChecksum, localSum, localInside, count: local results
+RANK 0: 
+  nextStart, activeWorkers: dynamic scheduling only
+  WorkloadResult: finals results accumulated through MPI_Reduce
+
 
 --- Synchronization Diagrams ---
+11/29/2026:
+std::thread
+  main:   create T0..T(k-1) -------------------------- join all --> sum slots
+  T0:     sum each range locally, add to slot 0 
+  T1:     sum each range locally, add to slot 1
+  DYNAMIC:     each thread loops start = next_index.fetch_add(c)
+               atomic, so two threads can never get the same chunk
+               stop when start >= n
+  join() = the sync point
+ 
+OpenMP
+  #pragma omp parallel: team starts
+    omp single: one thread records omp_get_num_threads()
+    omp for schedule(runtime): OpenMP hands out iterations
+    reduction(+: ...): each thread has a private copy. OpenMP
+                       adds the copies at the end of the region
+  implicit barrier at the end of the region, then main continues.
+
+MPI
+  MPI_Init_thread: initializes processes and assigns ranks
+  MPI_Bcast: rank 0 distribute config to all ranks
+
+  STATIC/CYCLIC:  r0: compute assigned ranges locally
+                  r1: compute assigned ranges locally
+                  r2: compute assigned ranges locally
+  DYNAMIC: 
+    R0 (manager)         R1/R2 (workers)
+            <--- REQUEST --- request next chunk
+    assign chunk -- WORK --> compute chunk locally
+            <--- REQUEST --- request next chunk
+    no work left -- STOP --> exit worker loop
+    [only rank 0 can update nextStart, this prevents duplicate assignments]
+
+  MPI_reduce: combines local rank results and counts using MPI_SUM and stores
+    the totals on rank 0
+  MPI_Finalize: shuts down MPI environment
+ 
+Techniques used: atomic operation, per-thread results with a final reduction,
+MPI messages + collective reduction.
 
 --- Pseudocode For Each Workload ---
 11/08/2026:
@@ -345,12 +442,61 @@ validate(run, ref): processed == n, then
             |run - ref| <= 1e-6 * max(1, |ref|)
 
 --- Pseudocode For Each Scheduling Strategy ---
+11/29/2026:
+  f(i, lo, hi) = run the workload's range kernel on [lo, hi) and add the
+                 result to thread i's slot
+ 
+  STATIC(i):   start = i*n/T;  end = (i+1)*n/T
+               if start < end: f(i, start, end)      (CHUNK ignored)
+ 
+  CYCLIC(i):   for start = i*c; start < n; start += T*c:
+                 f(i, start, min(start+c, n))
+ 
+  DYNAMIC(i):  loop:
+                 start = next_index.fetch_add(c)
+                 if start >= n: stop
+                 f(i, start, min(start+c, n))
+ 
+  OpenMP:      STATIC  -> omp_set_schedule(omp_sched_static, 0)
+               CYCLIC  -> omp_set_schedule(omp_sched_static, c)
+               DYNAMIC -> omp_set_schedule(omp_sched_dynamic, c)
+
 
 --- Race-Condition Observations ---
 
 --- Bugs Encountered ---
+11/08/2026-11/09/2026:
+1. Build: "multiple definition of main". tests/openmp_test.cpp and
+   tests/timer_test.cpp each have a main() and were in the same target
+   as main.cpp.
+2. Compile: "atomic is not a member of std" in the std::thread code;
+   <atomic> (also <algorithm>, <stdexcept>) was not included.
+3. Compile: run_std_thread had a stray template<class function>, so the
+   call in main.cpp could not be matched.
+4. Compile: run_std_thread called parallel_for, but the function was
+   spelled paralell_for and defined after it was used.
+5. Link risk: full function bodies were written in workbench.h, which
+   several .cpp files include -> multiple definitions.
+6. Logic: std::thread LOOP used a different modulus (1000000007) and an
+   extra +1, and index*index can overflow; PI used a different random
+   mapping. Both would give checksums that never match sequential.
+7. Logic: OpenMP ignored SCHEDULE; STATIC, CYCLIC and DYNAMIC all
+   split the work the same way.
 
 --- Fixes Attempted ---
+11/08/2026-11/09/2026:
+1. Each test file got its own executable; shared code goes in a
+   CORE_SOURCES list.
+2. Added the missing #includes.
+3-5. workbench.h now has declarations only. Rewrote the
+   thread code as parallel_for_ranges(cfg, f), where f gets a
+   whole range (tid, lo, hi) instead of one index at a time.
+6. The rewrite calls loop_range / dot_range / pi_range from workload.h,
+   so every model uses the same math, and each thread adds to its result
+   slot once per range instead of once per element.
+7. OpenMP now uses #pragma omp for schedule(runtime) after
+   omp_set_schedule(...). Checked the split: STATIC 000000111111,
+   CYCLIC 001100110011.
 
 --- Failed Test Cases ---
 
@@ -368,6 +514,10 @@ validate(run, ref): processed == n, then
 * Zack Govin:
 11/08/2026:
 Workloads + Validation Module
+11/29/2026:
+Shared-Data Diagrams, Synchronization Diagrams,
+Pseudocode for Each Scheduling Strategy,
+Bugs Encountered, Fixes Attempted
 
 * Chandler Radcliffe:
 
@@ -375,3 +525,5 @@ Workloads + Validation Module
 OpenMP workloads implementation, timer functions
 
 * Lauren Sanchez:
+11/20/2026
+MPI
