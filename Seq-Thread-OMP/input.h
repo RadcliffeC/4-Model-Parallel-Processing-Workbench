@@ -22,7 +22,7 @@ using namespace std;
 // REPETITIONS r
 
 enum SCHEDULE { STATIC, CYCLIC, DYNAMIC };
-enum MODE { SEQUENTIAL, STD_THREAD, OPENMP, MPI, COMPARE, TRACE };
+enum MODE { SEQUENTIAL, STD_THREAD, OPENMP, MODE_MPI, COMPARE, TRACE };
 enum WORKLOAD { LOOP, DOT, PI };
 enum MODEL { MODEL_NONE, MODEL_STD_THREAD, MODEL_OPENMP, MODEL_MPI };
 
@@ -33,6 +33,7 @@ const long long MAX_SIZE = 1000000000LL;    //should be between 10^7 and 10^9, o
 const int MAX_THREADS = 256;
 const int MAX_PROCESSES = 256;
 const int MAX_REPETITIONS = 256;
+const int MAX_TRACE_SIZE = 1000;
 
 /*
  * struct to parse input

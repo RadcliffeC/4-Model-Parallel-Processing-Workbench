@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 4.3)
+cmake_minimum_required(VERSION 3.12)
 project(4_Model_Parallel_Processing_Workbench)
 
 set(CMAKE_CXX_STANDARD 11)
@@ -22,8 +22,9 @@ endif()
 
 find_package(OpenMP REQUIRED)
 find_package(Threads REQUIRED)
+find_package(MPI REQUIRED)
 
-include_directories(Seq-Thread-OMP OpenMP Utils)
+include_directories(Seq-Thread-OMP OpenMP Utils MPI)
 
 set(CORE_SOURCES
         Seq-Thread-OMP/input.cpp
@@ -38,11 +39,11 @@ set(CORE_SOURCES
 )
 
 add_executable(4_Model_Parallel_Processing_Workbench Seq-Thread-OMP/main.cpp ${CORE_SOURCES})
-target_link_libraries(4_Model_Parallel_Processing_Workbench PRIVATE OpenMP::OpenMP_CXX Threads::Threads)
+target_link_libraries(4_Model_Parallel_Processing_Workbench PRIVATE OpenMP::OpenMP_CXX Threads::Threads MPI::MPI_CXX)
 target_compile_options(4_Model_Parallel_Processing_Workbench PRIVATE -Wall -Wextra)
 
 add_executable(openmp_test tests/openmp_test.cpp ${CORE_SOURCES})
-target_link_libraries(openmp_test PRIVATE OpenMP::OpenMP_CXX Threads::Threads)
+target_link_libraries(openmp_test PRIVATE OpenMP::OpenMP_CXX Threads::Threads MPI::MPI_CXX)
 
 add_executable(timer_test tests/timer_test.cpp ${CORE_SOURCES})
-target_link_libraries(timer_test PRIVATE OpenMP::OpenMP_CXX Threads::Threads)
+target_link_libraries(timer_test PRIVATE OpenMP::OpenMP_CXX Threads::Threads MPI::MPI_CXX)
