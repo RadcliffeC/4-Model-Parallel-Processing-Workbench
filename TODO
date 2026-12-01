@@ -1,8 +1,13 @@
-Milestone 2
+Milestone 4
 
-Input parsing
-Sequential implementation of all three workloads
-C++11 std::thread implementation of all three workloads
-OpenMP implementation of all three workloads
-Basic validation
-Basic timing output
+turn MPI/main.cpp into MPI/mpiExecutor.cpp with run_mpi(), add it to CMake
+Speedup/efficiency tables
+Race-Condition Demo
+Short write-up of why the unsafe version breaks and why the fix is correct
+Cleanup Trace formatting
+MPI Trace mode
+Repeated timing trials and save results
+tests/ folder
+Test case for race-demo
+First timing discussion
+Update Notebook
