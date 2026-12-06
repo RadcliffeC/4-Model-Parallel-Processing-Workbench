@@ -40,11 +40,10 @@ set(CORE_SOURCES
         Utils/timer.cpp
         Utils/trace.cpp
         Utils/trace.h
+        #TODO MPI executor file
 )
 
-add_executable(4_Model_Parallel_Processing_Workbench Seq-Thread-OMP/main.cpp ${CORE_SOURCES}
-        Utils/trace.cpp
-        Utils/trace.h)
+add_executable(4_Model_Parallel_Processing_Workbench Seq-Thread-OMP/main.cpp ${CORE_SOURCES})
 target_link_libraries(4_Model_Parallel_Processing_Workbench PRIVATE OpenMP::OpenMP_CXX Threads::Threads MPI::MPI_CXX)
 target_compile_options(4_Model_Parallel_Processing_Workbench PRIVATE -Wall -Wextra)
 
@@ -52,13 +51,15 @@ add_executable(openmp_test
         tests/openmp_test.cpp
         ${CORE_SOURCES}
 )
-target_link_libraries(openmp_test PRIVATE OpenMP::OpenMP_CXX MPI::MPI_CXX)
+target_link_libraries(openmp_test PRIVATE OpenMP::OpenMP_CXX Threads::Threads MPI::MPI_CXX)
 
 add_executable(trace_test
         tests/trace_test.cpp
         ${CORE_SOURCES}
 )
-target_link_libraries(trace_test PRIVATE OpenMP::OpenMP_CXX MPI::MPI_CXX)
+target_link_libraries(trace_test PRIVATE OpenMP::OpenMP_CXX Threads::Threads MPI::MPI_CXX)
 
 add_executable(timer_test tests/timer_test.cpp ${CORE_SOURCES})
 target_link_libraries(timer_test PRIVATE OpenMP::OpenMP_CXX Threads::Threads MPI::MPI_CXX)
+
+# TODO race demo here
