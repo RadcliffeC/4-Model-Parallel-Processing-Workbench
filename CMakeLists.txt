@@ -34,6 +34,8 @@ set(CORE_SOURCES
         Seq-Thread-OMP/workbench.h
         Seq-Thread-OMP/workload.cpp
         Seq-Thread-OMP/workload.h
+        Seq-Thread-OMP/thread.cpp
+        Seq-Thread-OMP/thread.h
         OpenMP/openMPExecutor.cpp
         Utils/timer.cpp
         Utils/trace.cpp
