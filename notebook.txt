@@ -589,7 +589,10 @@ Bugs Encountered, Fixes Attempted
 
 * Chandler Radcliffe:
 11/08/2026:
-std::thread workloads implementation
+std::thread workloads implementation,
+input validation
+11/29/2026:
+race-condition analysis and write up
 
 * Larry OConnor:
 11/08/2026:
