@@ -505,6 +505,65 @@ validate(run, ref): processed == n, then
 --- Failed Test Cases ---
 
 --- Successful Test Cases ---
+12/06/2026: Ran the full test folder after run_mpi was merged.
+Result: 37 of 38 passed.
+Every input, expected result and reason is written up in tests/TESTS.md.
+
+Sofia's tests:
+- Invalid input -> STATUS: INVALID_INPUT, all 3 passed:
+    invalid_missing_label (1000 without its SIZE label)
+    invalid_bad_number    (SIZE 12abc)
+    invalid_negative_seed (SEED -1)
+- Process count / mode checks, all 3 passed:
+    invalid_process_mismatch    PROCESSES 4 under mpirun -np 2
+                                -> INVALID_INPUT, all ranks exit together
+    invalid_compare_one_process COMPARE with PROCESSES 1 -> INVALID_INPUT
+    unsupported_openmp_under_mpirun  OPENMP under mpirun -np 2
+                                -> UNSUPPORTED_MODE
+- Thread / process count edge cases, all 3 passed:
+    edge_threads_more_than_size  THREADS 8, SIZE 5 -> WORKERS 5,
+                                 CHECKSUM 355
+    edge_chunk_bigger_than_size  CHUNK 1000, SIZE 100 -> one chunk,
+                                 the idle thread doesn't break it,
+                                 WORKERS 2, CHECKSUM 100
+    edge_mpi_dynamic_two_ranks   DYNAMIC MPI, 2 ranks = 1 manager +
+                                 1 worker -> WORKERS 1, CHECKSUM 7815
+- COMPARE, both passed:
+    compare_dot_large_faster, compare_loop_small_slower
+
+Zack's tests:
+- LOOP, all 6 passed with exact checksums:
+    small: SIZE 1 (checksum 7), SIZE 10 with CHUNK 3 (last chunk is 1
+    item, checksum 3685), SIZE 1000 with CHUNK 7 (249836583000)
+    large: 10^7 std::thread, 2*10^7 OpenMP, 10^7 MPI DYNAMIC (3 ranks),
+    the checksum sum wraps past 2^64 and still matches exactly
+- DOT, all 6 passed:
+    small: SIZE 1 (0.001), SIZE 10 (0.01, every product is 0.001),
+    SIZE 1000 (24.343199, matches the exact fraction sum)
+    large: 10^7 std::thread, 2*10^7 OpenMP, 10^7 MPI CYCLIC
+- PI, all 3 passed with exact inside-counts:
+    SIZE 1000 (798 inside), 10^6 (786510), 10^7 on MPI (seed 999).
+    Same points in every model because of the counter-based RNG.
+- Every schedule in every model, all 9 passed: STATIC / CYCLIC /
+  DYNAMIC x STD_THREAD / OPENMP / MPI on the same LOOP input (SIZE
+  100003, CHUNK 77) all give checksum 2499500051284044.
+- Trace: trace_std_thread and trace_openmp passed (CREATE/INIT, ASSIGN,
+  REDUCE lines present).
+
+  Observation, large DOT tests: the last printed digits differ from the
+  stored values:
+      dot_large_thread  243431.988292 vs 243431.988291
+      dot_large_openmp  486863.976588 vs 486863.976569
+      dot_large_mpi     243431.988294 vs 243431.988291
+  Expected: floating-point addition isn't associative, so each model
+  sums in a different order and rounds slightly differently. All
+  far inside the 1e-6 relative tolerance -> PASS, VALID: YES. This is why
+  DOT is checked with a tolerance and LOOP / PI are checked exactly.
+
+--- Failed Test Cases ---
+12/06/2026: trace_mpi FAILED: TRACE with MODEL MPI prints the
+header but no trace lines, because MPI trace mode isn't written yet.
+Not a bug in the test. It should pass once MPI trace exists.
 
 --- Timing Results ---
 

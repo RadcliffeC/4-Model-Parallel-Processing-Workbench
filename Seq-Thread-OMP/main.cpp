@@ -9,14 +9,14 @@
 #include "input.h"      //input struct and parse_input()
 #include "workbench.h"  //shared structs and TODO functions
 #include "output.h" //print_status() and print single report
-#include "thread.h"
+
 
 using namespace std;
 
 //this executable can run all models, starts depending on MODE in input file:
 //1. SEQUENTIAL, STD_THREAD, OPENMP, TRACE (thread/openmp)
 //  ./workbench < test.txt
-//2. MPI, TRACE with MODEL MPI
+//2. MPI, COMPARE, TRACE with MODEL MPI
 //  mpirun -np 4 ./workbench < test.txt
 // -np 4 = 4 copies, must match PROCESSES  
 //when there are many copies, only rank 0 reads input file and prints results
@@ -25,12 +25,12 @@ using namespace std;
 
 /*
  * description: checks if the selected mode runs on MPI processes
- * return: true for MODE MPI or TRACE with MODEL MPI, else false
+ * return: true for MODE MPI, COMPARE, or TRACE with MODEL MPI, else false
  * precondition: cfg is parsed (rank 0) or broadcast (other ranks)
  * postcondition: no data changes
  */
 static bool uses_mpi(const input& cfg){
-    return cfg.mode == MODE_MPI || (cfg.mode == TRACE && cfg.model == MODEL_MPI);
+    return cfg.mode == MODE_MPI || cfg.mode == COMPARE || (cfg.mode == TRACE && cfg.model == MODEL_MPI);
 }
 
 /*
@@ -79,10 +79,6 @@ static void broadcast_config(input& cfg){
  * postcondition: cfg unchanged, err set only when false is returned
  */
 static bool mode_supported(const input& cfg, int size, string& err){
-    if(cfg.mode == COMPARE){
-        err = "COMPARE mode is not implemented yet (ExperimentRunner comes in a later milestone).";
-        return false;
-    }
     if(!uses_mpi(cfg) && size != 1){
         err = "MODE " + cfg.mode_str + " runs as one process; launch it without mpirun (or with -np 1).";
         return false;
@@ -96,18 +92,19 @@ static bool mode_supported(const input& cfg, int size, string& err){
  * precondition: setup_workload has filled data
  * postcondition: cfg is unchanged, for LOOP data.loop_out holds new vals
  */
-static WorkloadResult run_selected_model(const input& cfg, WorkloadData& data, int rank, int size){
-    if(cfg.mode == STD_THREAD){
+static WorkloadResult run_selected_model(MODE model_to_run, const input& cfg, WorkloadData& data, int rank, int size){
+    if(model_to_run == STD_THREAD){
         return run_std_thread(cfg, data,nullptr);   //threads version
     }
-    if(cfg.mode == OPENMP){
+    if(model_to_run == OPENMP){
         return run_openmp(cfg, data,nullptr);       //openMP version
     }
-    if(cfg.mode == MODE_MPI){
+    if(model_to_run == MODE_MPI){
         return run_mpi(cfg, data, rank, size);  //MPI version (result only valid on rank 0)
     }
     return run_sequential(cfg, data);       //sequential (one thread) version
 }
+
 //clear LOOP array before each run
 static void reset_outputs(const input& cfg, WorkloadData& data){
     if(cfg.workload == LOOP){
@@ -128,7 +125,7 @@ static void warning_msg(const input& cfg, int size){
     if(cores == 0){
         return;
     }
-    bool uses_threads = cfg.mode == STD_THREAD || cfg.mode == OPENMP ||
+    bool uses_threads = cfg.mode == STD_THREAD || cfg.mode == OPENMP || cfg.mode == COMPARE || 
         (cfg.mode == TRACE && cfg.model != MODEL_MPI);
     if(uses_threads && (unsigned int) cfg.threads > cores){
         cerr << "WARNING: THREADS " << cfg.threads << " is more than the "
@@ -139,6 +136,108 @@ static void warning_msg(const input& cfg, int size){
              << cores << " hardware threads on this machine" << endl;
     }
 }
+
+
+/*
+ * description: runs one model REPETITIONS num times, times each run, checks each result against sequential answer
+ * return: true if every repetition matched the reference (only important for rank 0)
+ * precondition: setup_workload done, reference computed on rank 0, in MPI every rank calls this
+ * postcondition: on rank 0, stats holds avg/best/worst ms and last_result holds the last run's result
+ */
+static bool run_timed_repetitions(MODE model_to_run, const input& cfg, WorkloadData& data, const WorkloadResult& reference,
+                       int rank, int size, TimingStats& stats, WorkloadResult& last_result){
+    vector<double> times_ms;    //time of each repetition in milliseconds (rank 0 only)
+    bool all_valid = true;      //stays true only if every repetition matched the sequential result
+    last_result = reference;    //report result (reference = sequential answer)
+
+    for(int rep = 0; rep < cfg.repetitions; rep++){
+        reset_outputs(cfg, data);    //clear old results (not timed)
+
+        //all ranks start the clock at the same time
+        if(model_to_run == MODE_MPI){
+            MPI_Barrier(MPI_COMM_WORLD);
+        }
+        double start_ms = timer_now_ms();
+        WorkloadResult res = run_selected_model(model_to_run, cfg, data, rank, size);
+        double end_ms = timer_now_ms();
+
+        //job is only done when the slowest rank is done, so rank 0 keeps the MAX time
+        double rank_time_ms = end_ms - start_ms;    //how long this rank took for this repetition
+        double slowest_rank_time_ms = rank_time_ms; //whole run time = slowest rank's time
+        if(model_to_run == MODE_MPI){
+            MPI_Reduce(&rank_time_ms, &slowest_rank_time_ms, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD);
+        }
+
+        //only rank 0 has combined result, so only rank 0 validates
+        if(rank == 0){
+            times_ms.push_back(slowest_rank_time_ms);
+            if(!validate_result(cfg, res, reference)){
+                all_valid = false;
+                cerr << mode_to_string(model_to_run) << " repetition " << (rep + 1)
+                     << " did not match the sequential reference." << endl;
+            }
+            last_result = res;
+        }
+    }
+
+    if(rank == 0){
+        stats = summarize_times(times_ms);  //avg, best, worst
+    }
+    return all_valid;
+}
+
+/*
+ * description: COMPARE mode, times all four models with the same input/schedule/chunk, prints one table row each
+ * return: none
+ * precondition: launched with mpirun(2+ ranks), setup_workload done, reference computed on rank 0
+ * postcondition: rank 0 printed the compare report, every rank took part in MPI runs
+ */
+static void run_compare(const input& cfg, WorkloadData& data, const WorkloadResult& reference, int rank, int size){
+    MODE models[4] = {SEQUENTIAL, STD_THREAD, OPENMP, MODE_MPI};
+    // ={} starts every num at 0 before any model runs
+    TimingStats stats[4] = {};      //timing for each model
+    WorkloadResult results[4] = {}; //last result for each model
+    bool valid[4] = {true, true, true, true};   //true if every repetition of that model matched sequential
+
+    for(int m = 0; m < 4; m++){
+        /* only rank 0 runs the one process models (sequential, std::thread, OpenMP).
+        the other ranks skip ahead and wait at the first MPI_Barrier in run_timed_repetitions
+        until rank 0 is ready for MPI */
+        if(models[m] != MODE_MPI && rank != 0){
+            continue;
+        }
+        valid[m] = run_timed_repetitions(models[m], cfg, data, reference, rank, size, stats[m], results[m]);
+    }
+
+    if(rank == 0){
+        double seq_avg = stats[0].avg_ms;   //speedup is measured against sequential
+        bool all_valid = true;  //stays true only if all four models matched the sequential result
+
+        print_compare_report_header(cfg);
+        print_compare_header();
+        for(int m = 0; m < 4; m++){
+            //speedup = sequential avg / this model's avg
+            double speedup = 0.0;
+            if(stats[m].avg_ms > 0.0){
+                speedup = seq_avg / stats[m].avg_ms;
+            }
+            //efficiency = speedup / active workers (MPI DYNAMIC already reports p - 1)
+            int workers = results[m].workers_used;
+            double efficiency = 0.0;
+            if(workers > 0){
+                efficiency = speedup / workers;
+            }
+            print_compare_row(mode_to_string(models[m]), workers,
+                format_result(cfg, results[m]), format_checksum(cfg, results[m]),
+                stats[m], speedup, efficiency);
+            if(!valid[m]){
+                all_valid = false;
+            }
+        }
+        print_compare_footer(all_valid);
+    }
+}
+
 
 /*
  * description: reads, validates, and broadcasts input, then runs TRACE or timed repetitions, prints the report
@@ -234,43 +333,20 @@ static int run_workbench(int rank, int size){
         return 0;
     }
 
-    vector<double> times_ms;    //time of each repetition in milliseconds (rank 0 only)
-    WorkloadResult last_result = reference;
-    bool all_valid = true;
-
-    //6. run model picked REPETITION times, each run timed
-    for(int rep = 0; rep < config.repetitions; rep++){
-        reset_outputs(config, data);    //clear old results (not timed)
-
-        //all ranks start the clock at the same time
-        if(uses_mpi(config)){
-            MPI_Barrier(MPI_COMM_WORLD);    
-        }
-        double start_ms = timer_now_ms();
-        WorkloadResult res = run_selected_model(config, data, rank, size);
-        double end_ms = timer_now_ms();
-
-        //job is only done when the slowest rank is done, so rank 0 keeps the MAX time
-        double my_time = end_ms - start_ms;
-        double job_time = my_time;
-        if(uses_mpi(config)){
-            MPI_Reduce(&my_time, &job_time, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD);
-        }
-
-        //only rank 0 has the combined result, so only rank 0 validates
-        if(rank == 0){
-            times_ms.push_back(job_time);
-            if(!validate_result(config, res, reference)){
-                all_valid = false;
-                cerr << "Repetition " << (rep + 1) << " did not match the sequential reference." << endl;
-            }
-            last_result = res;
-        }
+    //6. COMPARE, time all four models and print the table
+    if(config.mode == COMPARE){
+        run_compare(config, data, reference, rank, size);
+        return 0;
     }
+
+    //run model picked REPETITION times, each run timed
+    // ={} sets avg/best/worst_ms to 0.0
+    TimingStats stats = {};
+    WorkloadResult last_result = reference;
+    bool all_valid = run_timed_repetitions(config.mode, config, data, reference, rank, size, stats, last_result);
 
     //7. report avg best worst times
     if(rank == 0){
-        TimingStats stats = summarize_times(times_ms);
         print_single_report(config, last_result, stats, all_valid);
     }
     return 0;

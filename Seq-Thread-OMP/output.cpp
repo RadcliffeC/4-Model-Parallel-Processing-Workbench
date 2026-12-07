@@ -78,6 +78,19 @@ void print_trace_footer(const input& cfg, const WorkloadResult& res, bool valid)
     cout << "VALID: " << (valid ? "YES" : "NO") << endl;
 }
 
+//prints the lines that come before the COMPARE table
+void print_compare_report_header(const input& cfg){
+    cout << "STATUS: OK" << endl;
+    cout << "WORKLOAD: " << workload_to_string(cfg.workload) << endl;
+    cout << "MODE: COMPARE" << endl;
+    cout << "SIZE: " << cfg.size << endl;
+    cout << "THREADS: " << cfg.threads << endl;        //used by STD_THREAD and OPENMP rows
+    cout << "PROCESSES: " << cfg.processes << endl;    //used by the MPI row (DYNAMIC: p - 1 workers)
+    cout << "SCHEDULE: " << schedule_to_string(cfg.schedule) << endl;  //same schedule for every model
+    cout << "CHUNK: " << cfg.chunk << endl;            //same chunk size for every model
+    cout << "REPETITIONS: " << cfg.repetitions << endl; //same number of runs for every model
+}
+
 //header column titles for COMPARE table, but milestone 3
 void print_compare_header() {
     cout << left
@@ -108,4 +121,13 @@ void print_compare_row(const string& version, int active_workers,
          << efficiency << endl;
     cout.unsetf(ios::fixed);
     cout << right << setprecision(6);
+}
+
+//prints the line that comes after the COMPARE table (YES only if every model matched sequential)
+void print_compare_footer(bool valid){
+    if(valid){
+        cout << "VALID: YES" << endl;
+    }else{
+        cout << "VALID: NO" << endl;
+    }
 }
