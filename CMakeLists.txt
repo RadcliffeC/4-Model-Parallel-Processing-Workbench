@@ -25,6 +25,7 @@ find_package(Threads REQUIRED)
 find_package(MPI REQUIRED)
 
 include_directories(Seq-Thread-OMP OpenMP Utils MPI)
+add_compile_definitions(OMPI_SKIP_MPICXX MPICH_SKIP_MPICXX)
 
 set(CORE_SOURCES
         Seq-Thread-OMP/input.cpp
@@ -40,7 +41,7 @@ set(CORE_SOURCES
         Utils/timer.cpp
         Utils/trace.cpp
         Utils/trace.h
-        #TODO MPI executor file
+        MPI/mpiExecutor.cpp
 )
 
 add_executable(4_Model_Parallel_Processing_Workbench Seq-Thread-OMP/main.cpp ${CORE_SOURCES})
