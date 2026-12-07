@@ -29,7 +29,7 @@ WorkloadResult run_openmp(const input &cfg, WorkloadData &data,TraceLog* log) {
         int threadId = omp_get_thread_num();
         int threadCount = omp_get_num_threads();
         if (log!=nullptr) {
-            log->log("INIT thread " + to_string(threadId));
+            log->log("CREATE thread " + to_string(threadId));
         }
 
 #pragma omp single
@@ -46,7 +46,8 @@ WorkloadResult run_openmp(const input &cfg, WorkloadData &data,TraceLog* log) {
             }
             if (log!=nullptr&&start<end) {
                 string trace = "ASSIGN thread " + to_string(threadId);
-                trace += " range [" + to_string(start) + "," + to_string(end) + "]";
+                trace += " range [" + to_string(start) + ", " + to_string(end
+                    - 1) + "]";
                 log->log(trace);
                 log->log("START thread " + to_string(threadId));
 
@@ -77,7 +78,8 @@ WorkloadResult run_openmp(const input &cfg, WorkloadData &data,TraceLog* log) {
                 }
                 if (log!=nullptr&&start<end) {
                     string trace = "ASSIGN thread " + to_string(threadId);
-                    trace += " range [" + to_string(start) + "," + to_string(end) + "]";
+                    trace += " range [" + to_string(start) + ", " + to_string(end
+                        - 1) + "]";
                     log->log(trace);
                     log->log("START thread " + to_string(threadId));
 
@@ -99,10 +101,10 @@ WorkloadResult run_openmp(const input &cfg, WorkloadData &data,TraceLog* log) {
         if (log!=nullptr) {
             string trace = "PARTIAL thread " + to_string(threadId);
             if (cfg.workload == DOT) {
-                trace+=" value = " + to_string(dotSum);
+                trace+=" value " + to_string(dotSum);
             }
             else {
-                trace+=" value = " + to_string(checksum);
+                trace+=" value " + to_string(checksum);
             }
             log->log(trace);
         }
@@ -120,10 +122,10 @@ WorkloadResult run_openmp(const input &cfg, WorkloadData &data,TraceLog* log) {
     if (log!=nullptr) {
         log->log("JOIN openmp complete");
         if (cfg.workload == DOT) {
-            log->log("REDUCE final = " +to_string(dotSum));
+            log->log("REDUCE final value " +to_string(dotSum));
         }
         else {
-            log->log("REDUCE final = " + to_string(checksum));
+            log->log("REDUCE final value " + to_string(checksum));
         }
     }
     return result;
