@@ -1,0 +1,20 @@
+date:      Sun Dec  6 21:56:37 CST 2026
+host:      Zacktop
+cores:     12 (nproc)
+load:       21:56:37 up  3:49,  2 users,  load average: 0.00, 0.01, 0.06
+CPU(s):                               12
+Model name:                           12th Gen Intel(R) Core(TM) i7-1250U
+Thread(s) per core:                   2
+Core(s) per socket:                   6
+Socket(s):                            1
+
+compiler:
+g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+
+MPI:
+--------------------------------------------------------------------------
+Sorry!  You were supposed to get help about:
+
+grid: WORKLOADS=LOOP DOT PI SIZES=100000 1000000 10000000 WORKERS=1 2 4 6
+      SCHEDULES=STATIC CYCLIC DYNAMIC CHUNK=1000 REPS=5 SEED=12345
+method: each model timed in its own run (see run_timing.sh)
