@@ -17,7 +17,7 @@ void TraceLog::print() {
     lock_guard<mutex> lock(logMutex);
 
     for (const auto& event : events) {
-        cout << "trace: " << event << std::endl;
+        cout << "TRACE: " << event << std::endl;
     }
 }
 

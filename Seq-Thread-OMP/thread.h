@@ -29,7 +29,7 @@ int parallel_for_ranges(const input& cfg, Function function,TraceLog* log) {
 
     for (int tid = 0; tid < numThreads; tid++) {
         if (log!=nullptr) {
-            log->log("CREATE thread" + to_string(tid));
+            log->log("CREATE thread " + to_string(tid));
         }
         workers.emplace_back([&, tid]() {
             if (cfg.schedule == STATIC) {
@@ -39,7 +39,8 @@ int parallel_for_ranges(const input& cfg, Function function,TraceLog* log) {
                 if (start < end) {
                     if (log!=nullptr) {
                         string trace = "ASSIGN thread "+to_string(tid);
-                        trace+= "range [" + to_string(start) + ", " + to_string(end) + "]";
+                        trace+= " range [" + to_string(start) + ", " + to_string(end
+                            - 1) + "]";
                         log->log(trace);
                         log->log("START thread "+to_string(tid));
                     }
@@ -56,7 +57,8 @@ int parallel_for_ranges(const input& cfg, Function function,TraceLog* log) {
 
                     if (log!=nullptr) {
                         string trace = "ASSIGN thread "+to_string(tid);
-                        trace+= "range [" + to_string(start) + ", " + to_string(end) + "]";
+                        trace+= " range [" + to_string(start) + ", " + to_string(end
+                            - 1) + "]";
                         log->log(trace);
                         log->log("START thread "+to_string(tid));
                     }
@@ -80,7 +82,8 @@ int parallel_for_ranges(const input& cfg, Function function,TraceLog* log) {
                     const long long end = std::min(start + chunk, n);
                     if (log!=nullptr) {
                         string trace = "ASSIGN thread "+to_string(tid);
-                        trace+= "range [" + to_string(start) + ", " + to_string(end) + "]";
+                        trace+= " range [" + to_string(start) + ", " + to_string(end
+                            - 1) + "]";
                         log->log(trace);
                         log->log("START thread "+to_string(tid));
                     }

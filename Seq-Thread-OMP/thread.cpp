@@ -41,7 +41,7 @@ WorkloadResult run_std_thread(const input& cfg, WorkloadData& data,TraceLog* log
         for (int tid = 0; tid < numThreads; tid++) {
             if (log!=nullptr) {
                 string trace = "PARTIAL thread "+to_string(tid);
-                trace+= " value = " + to_string(partial_checksums[tid]);
+                trace+= " value " + to_string(partial_checksums[tid]);
                 log->log(trace);
             }
             result.checksum += partial_checksums[tid];
@@ -71,7 +71,7 @@ WorkloadResult run_std_thread(const input& cfg, WorkloadData& data,TraceLog* log
         for (int tid = 0; tid < numThreads; tid++) {
             if (log!=nullptr) {
                 string trace = "PARTIAL thread "+to_string(tid);
-                trace+= " value = " + to_string(partial_sums[tid]);
+                trace+= " value " + to_string(partial_sums[tid]);
                 log->log(trace);
             }
             result.value += partial_sums[tid];
@@ -95,7 +95,7 @@ WorkloadResult run_std_thread(const input& cfg, WorkloadData& data,TraceLog* log
         for (int tid = 0; tid < numThreads; tid++) {
             if (log!=nullptr) {
                 string trace = "PARTIAL thread "+to_string(tid);
-                trace+= " value = " + to_string(partial_counts[tid]);
+                trace+= " value " + to_string(partial_counts[tid]);
                 log->log(trace);
             }
             result.checksum += partial_counts[tid];
@@ -110,10 +110,10 @@ WorkloadResult run_std_thread(const input& cfg, WorkloadData& data,TraceLog* log
 
     if (log!=nullptr) {
         if (cfg.workload == DOT) {
-            log->log("REDUCE final = "+ to_string(result.value));
+            log->log("REDUCE final value "+ to_string(result.value));
         }
         else {
-            log->log("REDUCE final = "+ to_string(result.checksum));
+            log->log("REDUCE final value "+ to_string(result.checksum));
         }
     }
     return result;
