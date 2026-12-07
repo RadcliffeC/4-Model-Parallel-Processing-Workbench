@@ -100,7 +100,7 @@ static WorkloadResult run_selected_model(MODE model_to_run, const input& cfg, Wo
         return run_openmp(cfg, data,nullptr);       //openMP version
     }
     if(model_to_run == MODE_MPI){
-        return run_mpi(cfg, data, rank, size);  //MPI version (result only valid on rank 0)
+        return run_mpi(cfg, data, rank, size,nullptr);  //MPI version (result only valid on rank 0)
     }
     return run_sequential(cfg, data);       //sequential (one thread) version
 }

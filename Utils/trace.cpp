@@ -5,6 +5,7 @@
 #include "trace.h"
 #include "workbench.h"
 #include <iostream>
+#include <mpi.h>
 
 using namespace std;
 
@@ -31,6 +32,15 @@ WorkloadResult run_trace(const input& cfg, WorkloadData& data, int rank, int siz
     else if (cfg.model == MODEL_STD_THREAD) {
         result = run_std_thread(cfg, data, &log);
         log.print();
+    }
+    else if (cfg.model == MODEL_MPI) {
+        result = run_mpi(cfg, data, rank, size, &log);
+        for (int i = 0; i < size; i++) {
+            if (rank == i) {
+                log.print();
+            }
+            MPI_Barrier(MPI_COMM_WORLD);
+        }
     }
     return result;
 }
