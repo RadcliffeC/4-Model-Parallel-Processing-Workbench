@@ -37,6 +37,7 @@ set(CORE_SOURCES
         Seq-Thread-OMP/thread.cpp
         Seq-Thread-OMP/thread.h
         OpenMP/openMPExecutor.cpp
+        MPI/mpiExecutor.cpp
         Utils/timer.cpp
         Utils/trace.cpp
         Utils/trace.h
