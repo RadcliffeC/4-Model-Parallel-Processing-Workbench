@@ -1,0 +1,19 @@
+date:      Sun Dec  6 21:34:13 CST 2026
+host:      Zacktop
+cores:     12 (nproc)
+load:       21:34:14 up  3:27,  1 user,  load average: 0.14, 0.19, 0.09
+CPU(s):                               12
+Model name:                           12th Gen Intel(R) Core(TM) i7-1250U
+Thread(s) per core:                   2
+Core(s) per socket:                   6
+Socket(s):                            1
+
+compiler:
+g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+
+MPI:
+--------------------------------------------------------------------------
+Sorry!  You were supposed to get help about:
+
+grid: WORKLOADS=LOOP DOT PI SIZES=100000 1000000 10000000 WORKERS=1 2 4 6
+      SCHEDULES=STATIC CYCLIC DYNAMIC CHUNK=1000 REPS=5 SEED=12345
