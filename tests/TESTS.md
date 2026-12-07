@@ -112,3 +112,205 @@ Examples on how to run each specfic file and what to expect below.
 
 ## Results
 TODO: record the results for each run (date, pass/fail) in the notebook under Successful / Failed Test Cases.
+
+# Workload, Scheduling, and Trace Test Cases
+## 12/6/2026: created by Zack for milestone 4
+These tests check that every workload gives the right answer in every model and schedule, and that trace mode works. Expected values come from the sequential run.
+
+## LOOP workload
+### loop_small_one.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/loop_small_one.txt
+
+- Expected: STATUS: OK, CHECKSUM: 7, VALID: YES
+- Checks: smallest SIZE
+
+### loop_small_partial_chunk.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/loop_small_partial_chunk.txt
+
+- Expected: STATUS: OK, CHECKSUM: 3685, VALID: YES
+- Checks: CHUNK 3 on SIZE 10 leaves a last chunk of 1
+
+### loop_small_odd_chunk.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/loop_small_odd_chunk.txt
+
+- Expected: STATUS: OK, CHECKSUM: 249836583000, VALID: YES
+- Checks: CHUNK 7 does not divide SIZE
+
+### loop_large_thread.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/loop_large_thread.txt
+
+- Expected: STATUS: OK, CHECKSUM: 6548153312882837604, VALID: YES
+- Checks: large run, checksum wraps past 2^64 and still matches
+
+### loop_large_openmp.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/loop_large_openmp.txt
+
+- Expected: STATUS: OK, CHECKSUM: 7745873132686003510, VALID: YES
+- Checks: large CYCLIC run matches sequential
+
+### loop_large_mpi.txt
+
+    mpirun -np 3 ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/loop_large_mpi.txt
+
+- Expected: STATUS: OK, CHECKSUM: 6548153312882837604, VALID: YES
+- Checks: large MPI DYNAMIC run matches sequential
+
+## DOT workload
+### dot_small_one.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/dot_small_one.txt
+
+- Expected: STATUS: OK, RESULT: 0.001000, VALID: YES
+- Checks: one element
+
+### dot_small_ten.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/dot_small_ten.txt
+
+- Expected: STATUS: OK, RESULT: 0.010000, VALID: YES
+- Checks: every product is 0.001, total 0.01
+
+### dot_small_thousand.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/dot_small_thousand.txt
+
+- Expected: STATUS: OK, RESULT: 24.343199, VALID: YES
+- Checks: matches exact fraction sum 24.343198829...
+
+### dot_large_thread.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/dot_large_thread.txt
+
+- Expected: STATUS: OK, RESULT: 243431.988291, VALID: YES
+- Checks: large run within the 1e-6 relative tolerance
+
+### dot_large_openmp.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/dot_large_openmp.txt
+
+- Expected: STATUS: OK, RESULT: 486863.976569, VALID: YES
+- Checks: large CYCLIC run within tolerance
+
+### dot_large_mpi.txt
+
+    mpirun -np 4 ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/dot_large_mpi.txt
+
+- Expected: STATUS: OK, RESULT: 243431.988291, VALID: YES
+- Checks: large MPI CYCLIC run within tolerance
+
+## Monte Carlo PI
+### pi_small.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/pi_small.txt
+
+- Expected: STATUS: OK, CHECKSUM: 798, VALID: YES
+- Checks: exactly 798 inside
+
+### pi_medium.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/pi_medium.txt
+
+- Expected: STATUS: OK, CHECKSUM: 786510, VALID: YES
+- Checks: 786510 inside
+
+### pi_large_mpi.txt
+
+    mpirun -np 2 ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/pi_large_mpi.txt
+
+- Expected: STATUS: OK, CHECKSUM: 7854632, VALID: YES
+- Checks: different seed, MPI STATIC
+
+## Every schedule in every model
+### sched_std_thread_static.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/sched_std_thread_static.txt
+
+- Expected: STATUS: OK, CHECKSUM: 2499500051284044, VALID: YES
+- Checks: STD_THREAD with STATIC gives the sequential checksum
+
+### sched_std_thread_cyclic.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/sched_std_thread_cyclic.txt
+
+- Expected: STATUS: OK, CHECKSUM: 2499500051284044, VALID: YES
+- Checks: STD_THREAD with CYCLIC gives the sequential checksum
+
+### sched_std_thread_dynamic.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/sched_std_thread_dynamic.txt
+
+- Expected: STATUS: OK, CHECKSUM: 2499500051284044, VALID: YES
+- Checks: STD_THREAD with DYNAMIC gives the sequential checksum
+
+### sched_openmp_static.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/sched_openmp_static.txt
+
+- Expected: STATUS: OK, CHECKSUM: 2499500051284044, VALID: YES
+- Checks: OPENMP with STATIC gives the sequential checksum
+
+### sched_openmp_cyclic.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/sched_openmp_cyclic.txt
+
+- Expected: STATUS: OK, CHECKSUM: 2499500051284044, VALID: YES
+- Checks: OPENMP with CYCLIC gives the sequential checksum
+
+### sched_openmp_dynamic.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/sched_openmp_dynamic.txt
+
+- Expected: STATUS: OK, CHECKSUM: 2499500051284044, VALID: YES
+- Checks: OPENMP with DYNAMIC gives the sequential checksum
+
+### sched_mpi_static.txt
+
+    mpirun -np 3 ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/sched_mpi_static.txt
+
+- Expected: STATUS: OK, CHECKSUM: 2499500051284044, VALID: YES
+- Checks: MPI with STATIC gives the sequential checksum
+
+### sched_mpi_cyclic.txt
+
+    mpirun -np 3 ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/sched_mpi_cyclic.txt
+
+- Expected: STATUS: OK, CHECKSUM: 2499500051284044, VALID: YES
+- Checks: MPI with CYCLIC gives the sequential checksum
+
+### sched_mpi_dynamic.txt
+
+    mpirun -np 3 ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/sched_mpi_dynamic.txt
+
+- Expected: STATUS: OK, CHECKSUM: 2499500051284044, VALID: YES
+- Checks: MPI with DYNAMIC gives the sequential checksum
+
+## Trace mode
+### trace_std_thread.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/trace_std_thread.txt
+
+- Expected: STATUS: OK, trace lines for CREATE, ASSIGN, START, COMPLETE, PARTIAL, JOIN, REDUCE
+- Checks: small TRACE run for STD_THREAD
+
+### trace_openmp.txt
+
+    ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/trace_openmp.txt
+
+- Expected: STATUS: OK, trace lines for CREATE, ASSIGN, START, COMPLETE, PARTIAL, JOIN, REDUCE
+- Checks: small TRACE run for OPENMP
+
+### trace_mpi.txt
+
+    mpirun -np 2 ./build/4_Model_Parallel_Processing_Workbench < tests/inputs/trace_mpi.txt
+
+- Expected: STATUS: OK, trace lines for CREATE, ASSIGN, START, COMPLETE, PARTIAL, JOIN, REDUCE
+- Checks: small TRACE run for MPI
+- TODO: MPI trace mode isn't written yet, so this test fails until it is
+
+## Still to add
+- Race-condition demo test
