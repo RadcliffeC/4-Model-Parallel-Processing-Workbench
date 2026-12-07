@@ -88,7 +88,6 @@ Examples on how to run each specfic file and what to expect below.
 - Expected: STATUS: OK, WORKERS: 1, CHECKSUM: 7815, VALID: YES
 - Checks: DYNAMIC MPI with 2 ranks = 1 manager + 1 worker
 - Why: smallest DYNAMIC MPI run, rank 0 only hands out chunks
-- TODO: needs more mpi code to run this test
 
 ## COMPARE (speedup / efficiency tables)
 
@@ -99,7 +98,6 @@ Examples on how to run each specfic file and what to expect below.
 - Expected: STATUS: OK, 4 rows, VALID: YES
 - Checks: speedup/efficiency table on SIZE 20,000,000
 - Why: large input, so parallel should be faster than sequential
-- TODO: needs more mpi code to run this test
 
 ### compare_loop_small_slower.txt
 
@@ -108,10 +106,6 @@ Examples on how to run each specfic file and what to expect below.
 - Expected: STATUS: OK, 4 rows, VALID: YES
 - Checks: parallel is SLOWER than sequential on SIZE 1000
 - Why: Milestone 4 spec requires a slower case, starting threads/ranks costs more than the tiny amount of work
-- TODO: needs more mpi code to run this test
-
-## Results
-TODO: record the results for each run (date, pass/fail) in the notebook under Successful / Failed Test Cases.
 
 # Workload, Scheduling, and Trace Test Cases
 ## 12/6/2026: created by Zack for milestone 4
