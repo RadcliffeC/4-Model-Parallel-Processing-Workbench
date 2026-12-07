@@ -599,6 +599,8 @@ race-condition analysis and write up
 OpenMP workloads implementation, timer functions
 11/29/2026:
 Trace log added for std_thread and OpenMP
+12/6/2026
+Added Trace log for MPI
 
 * Lauren Sanchez:
 11/20/2026
