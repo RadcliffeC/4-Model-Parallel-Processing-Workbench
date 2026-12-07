@@ -62,3 +62,6 @@ target_link_libraries(trace_test PRIVATE OpenMP::OpenMP_CXX MPI::MPI_CXX)
 
 add_executable(timer_test tests/timer_test.cpp ${CORE_SOURCES})
 target_link_libraries(timer_test PRIVATE OpenMP::OpenMP_CXX Threads::Threads MPI::MPI_CXX)
+
+add_executable(race_demo tests/race_demo.cpp ${CORE_SOURCES})
+target_link_libraries(race_demo PRIVATE OpenMP::OpenMP_CXX Threads::Threads MPI::MPI_CXX)
