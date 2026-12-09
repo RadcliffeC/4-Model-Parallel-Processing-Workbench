@@ -463,6 +463,20 @@ validate(run, ref): processed == n, then
 
 
 --- Race-Condition Observations ---
+12/08/2026: race_demo, 4 threads x 2,000,000 increments, 3 runs:
+- Unsafe shared counter: 4,087,984 / 4,290,431 / 4,402,586 of 8,000,000.
+  Different every run.
+- Unsafe OpenMP shared write: 4,060,518 / 3,670,519 / 3,739,963.
+- Fixes, all exactly 8,000,000 every run:
+    std::mutex 576-662 ms, std::atomic 210-258 ms,
+    per-thread totals + one combine 0.32-0.61 ms,
+    OpenMP reduction(+) exact every run.
+  Locking every update was over 1,000x slower than combining once.
+- ThreadSanitizer: races reported at race_demo.cpp
+  line 104 (unsafe std::thread) and 228 (unsafe OpenMP). None for the
+  mutex, atomic or per-thread versions. Line 235 (OpenMP reduction) was
+  also flagged but was a false alarm, since the sanitizer can't see inside
+  GCC's OpenMP library, and the reduction's result was exact.
 
 --- Bugs Encountered ---
 11/08/2026-11/09/2026:
@@ -566,6 +580,54 @@ header but no trace lines, because MPI trace mode isn't written yet.
 Not a bug in the test. It should pass once MPI trace exists.
 
 --- Timing Results ---
+12/06/2026: Full timing run on Zack's laptop.
+Machine: Intel i7-1250U, WSL Ubuntu, g++ 15.2,
+Open MPI 5, Release build. Plugged in, other programs closed.
+Grid: LOOP / DOT / PI x SIZE 10^5, 10^6, 10^7 x 1, 2, 4, 6 workers x
+STATIC / CYCLIC / DYNAMIC, CHUNK 1000, 5 repetitions each.
+Command: timing/run_timing.sh, then timing/summarize.sh.
+Results: timing/results/2026-12-06_2156/.
+Every run printed VALID: YES.
+
+Sequential time at SIZE 10^7: LOOP 13.9 ms, DOT 7.8 ms, PI 18.1 ms.
+
+std::thread speedup, STATIC, SIZE 10^7:
+    workers      1      2      4      6
+    PI         0.95   1.61   2.25   2.49
+    LOOP       0.88   1.58   1.84   2.10
+    DOT        0.92   1.43   1.70   1.67
+
+- PI scaled the best. Each point is only math, no memory traffic.
+- DOT stopped improving after 4 threads. It reads two 80 MB arrays and does one
+  multiply-add per pair, so the cores spend their time waiting on memory.
+- LOOP was in between. It computes each value but also writes an 80 MB
+  array.
+- Best result overall: PI at 6 workers with DYNAMIC, 3.10x for
+  std::thread and 3.09x for OpenMP.
+- std::thread with 1 thread was slower than sequential at every size
+  and schedule: same work, plus the cost of creating and joining a thread.
+  OpenMP with 1 thread was mostly slower too.
+
+Parallel slower than sequential:
+LOOP, SIZE 10^5, STATIC, 6 workers. Sequential 0.13 ms. std::thread
+0.64 ms. OpenMP 1.36 ms. The whole job is about as long as creating and joining
+the threads. MPI was 1.02x here because its processes already exist before the
+timer starts.
+For LOOP STATIC with 6 workers, every model was at 1x or better by 10^6, and all
+were faster than sequential at 10^7.
+
+Schedules, PI, SIZE 10^7, 6 workers:
+                std::thread   OpenMP   MPI
+    STATIC          2.49       2.31    2.48
+    CYCLIC          2.60       2.39    2.43
+    DYNAMIC         3.10       3.09    2.17
+MPI DYNAMIC has one fewer worker because rank 0 only hands out chunks,
+and each chunk costs a request/reply message pair. With 2 ranks MPI DYNAMIC was
+0.65-0.72x for every workload at 10^7.
+
+Amdahl's Law: 3.10x on 6 workers works out to a serial fraction of about
+0.19. Our actual serial code is much smaller than that, so most of the gap has
+to come from the machine.
 
 --- Timing Anomalies ---
 
