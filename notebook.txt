@@ -596,11 +596,16 @@ race-condition analysis and write up
 
 * Larry OConnor:
 11/08/2026:
-OpenMP workloads implementation, timer functions
+- Implemented OpenMP executor for all LOOP, DOT, and PI workloads.
+- Implemented timing utility functions.
 11/29/2026:
-Trace log added for std_thread and OpenMP
+- Expanded OpenMP executor to additionally support cyclic and dynamic. scheduling
+- Implemented TraceLog class
+- Integrated trace logging into std::thread and OpenMP executors.
+- Added trace events for threat creation, work assignment, execution start and completion, partial results, and final reductions.
 12/6/2026
-Added Trace log for MPI
+- Integrated trace logging into the MPI executor.
+- Updated trace mode to support MPI execution.
 
 * Lauren Sanchez:
 11/20/2026
