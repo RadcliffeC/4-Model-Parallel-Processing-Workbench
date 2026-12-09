@@ -2,7 +2,6 @@
 #include <mpi.h>
 #include <algorithm>
 #include <cmath>
-#include <__math/logarithms.h>
 
 #include "../Seq-Thread-OMP/input.h"
 #include "../Seq-Thread-OMP/workload.h"
