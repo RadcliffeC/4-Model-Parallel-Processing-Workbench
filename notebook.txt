@@ -281,7 +281,8 @@ Main Notebook
 *************************************
 --- Meeting Notes ---
 -10/21/2026: Met and drafted Milestone 1
--11/18/2026: Coordinated what needs to be done for Milestone 3 
+-11/18/2026: Coordinated what needs to be done for Milestone 3
+-12/9/2026: Finialized presentation information and Milestone 5
 --- Design Decisions ---
 11/08/2026:
 - LOOP stores its output. setup_workload allocates data.loop_out inside
@@ -516,7 +517,6 @@ validate(run, ref): processed == n, then
 11/29/2026:
 1. Renamed enum value MPI to MODE_MPI because of potential namespace
    clashing with OpenMPI (input text is still "MODE MPI").
---- Failed Test Cases ---
 
 --- Successful Test Cases ---
 12/06/2026: Ran the full test folder after run_mpi was merged.
@@ -630,8 +630,45 @@ Amdahl's Law: 3.10x on 6 workers works out to a serial fraction of about
 to come from the machine.
 
 --- Timing Anomalies ---
+12/06/2026:
+1. COMPARE mode made the thread/OpenMP numbers wrong. First full run
+   used COMPARE for everything. In COMPARE, rank 0 times sequential,
+   std::thread and OpenMP while the other ranks wait at MPI_Barrier,
+   and Open MPI's barrier busy-waits instead of sleeping. So at 6 workers,
+   6 threads were competing with  5 spinning ranks for the cores. What it looked
+   like in the data:
+   - PI 10^7, std::thread STATIC: 1.85x -> 1.76x -> 1.52x at 2, 4, 6
+     workers.
+   - The sequential baseline moved around between runs. LOOP 10^7
+     CYCLIC at 6 workers measured about 32 ms instead of the usual
+     ~16 ms, which doubled every speedup in that block.
 
---- Notes From Each Milestone ---
+2. Huge OpenMP worst-case times at SIZE 10^5:
+       DOT, DYNAMIC, 4 threads:  best 0.020 ms, worst 6.422 ms
+       LOOP, STATIC, 6 threads:  best 0.080 ms, worst 6.448 ms
+   Likely cause: OpenMP creates its thread team the first time a
+   parallel region runs and reuses it after that, so one repetition
+   pays for starting the threads.
+
+3. Two MPI DYNAMIC results much slower than the rest:
+       DOT 10^7, 6 ranks:  17.3 ms (0.45x), vs 6.0 ms for MPI STATIC
+       PI  10^7, 4 ranks:  16.1 ms (1.12x), vs 8.1 ms for MPI STATIC
+   Possible causes: rank 0 busy-waiting in MPI_Recv and taking a core from the
+   workers, or something else running on the laptop during those runs.
+
+4. DYNAMIC beat STATIC for std::thread and OpenMP at 6 workers, even though
+   every item is the same amount of work.
+   Possible explanation: the i7-1250U has 2 fast cores and 8 slower
+   ones. With STATIC each thread gets one equal block, so the job waits
+   for the slowest core. DYNAMIC lets the faster cores take more chunks.
+
+5. WSL reports the CPU as 6 cores x 2 threads. Intel's spec sheet for the
+   i7-1250U says 2 performance + 8 efficiency cores, 12 threads.
+   We used 6 workers max either way, so no run had more workers than real cores.
+
+6. Run-to-run variation is biggest at SIZE 10^5, where a whole run takes
+   0.02-1 ms and any interruption from the OS shows up. At 10^7 it was
+   much smaller.
 
 --- Individual Contribution Notes ---
 * Sofia Amador:
