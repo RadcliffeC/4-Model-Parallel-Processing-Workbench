@@ -692,6 +692,13 @@ Workloads + Validation Module
 Shared-Data Diagrams, Synchronization Diagrams,
 Pseudocode for Each Scheduling Strategy,
 Bugs Encountered, Fixes Attempted
+12/06/2026:
+Test suite, Test case notebook entries,
+Trace output formatting, Timing study,
+Ran timing on laptop, Timing Results and Timing
+Anomalies notebook sections
+12/08/2026:
+Race demo runs + observations, Presentation slides
 
 * Chandler Radcliffe:
 11/08/2026:
