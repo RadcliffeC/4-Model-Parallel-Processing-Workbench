@@ -35,7 +35,6 @@ struct TimingStats {
 
 
 
-// TODO ALL FUNCS BELOW
 //allocate and fill arrays for chosen workload
 void setup_workload(const input& cfg, WorkloadData& data);
 //run workload with one thread
@@ -54,7 +53,6 @@ double timer_now_ms();
 //compute average, best, worst from list of repetition times
 TimingStats summarize_times(const vector<double>& times_ms);
 
-//TODO:
 //run the workload on all MPI ranks, every rank calls it, combined result only valid on rank 0
 WorkloadResult run_mpi(const input& cfg, WorkloadData& data, int rank, int size,TraceLog* log);
 //run TRACE model once, printing TRACE lines (for MPI only rank 0 prints)
