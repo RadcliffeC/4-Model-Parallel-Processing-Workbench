@@ -578,6 +578,13 @@ Added output formatter, workbench.h interface.
 Edited input parser and main control.
 11/29/2026:
 MPI main control, broadcast, timing, validation.
+12/06/2026:
+COMPARE mode, timing loop, and COMPARE output.
+Fixed link errors, updated CMake.
+Added 11 core test cases, TESTS.md section.
+12/09/2026:
+Slides/report sections: Amdahl's Law, best 
+scheduling strategy, discussion, conclusion/Summary.
 
 * Zack Govin:
 11/08/2026:
